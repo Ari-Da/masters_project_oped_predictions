@@ -1,0 +1,10 @@
+# no data in this repo: the archive is ThinkPattern's, the op-eds are their publishers'
+*.jsonl
+*.sqlite
+*.log
+data/
+runs/
+# local / generated
+__pycache__/
+.DS_Store
+node_modules/

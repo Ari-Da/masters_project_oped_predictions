@@ -1,0 +1,77 @@
+{
+  "title": "Insight-gap research data",
+  "description_html": "<p>Read-only view of Ariana's research snapshot on thinkpattern. Start with <b>research</b> (the op-eds and the gold citations), or <b>vectors</b> to see a vector database. Nothing here can be changed from the browser.</p>",
+  "databases": {
+    "research": {
+      "description": "The op-ed corpus, its triage verdicts, and every gold citation set with readable events.",
+      "tables": {
+        "opeds": {
+          "description": "All 1,411 candidate op-eds. in_final_corpus = 1 marks the 1,015 in usable_v3. split: test = published on/after 2026-09-10T17:54:20Z. thesis = the one-line claim used as the search query.",
+          "label_column": "title",
+          "facets": ["split", "in_final_corpus", "category", "outlet"]
+        },
+        "oped_bodies": {"description": "Full fetched text of each op-ed (paywalled sources included; keep this viewer local)."},
+        "gold_refs": {
+          "description": "One row per reference the agent resolved: the op-ed sentence and what it points at. gold_set: test = the 100 test op-eds; lean / pilot / run100 = train runs; haiku7 = the rejected Haiku comparison.",
+          "facets": ["gold_set", "confidence"]
+        },
+        "gold_events": {
+          "description": "The news events behind each gold reference, with the event's first headline and its summary.",
+          "facets": ["gold_set", "in_story"]
+        }
+      },
+      "queries": {
+        "oped_with_citations": {
+          "title": "An op-ed and the events it cites",
+          "description": "Pick a test token X001..X100 (or a train token from gold_refs).",
+          "sql": "select r.ref, r.sentence as op_ed_sentence, r.what_it_cites, r.confidence, e.event_id, e.event_began, e.article_count, e.headline from gold_refs r join gold_events e on e.gold_set = r.gold_set and e.token = r.token and e.ref = r.ref where r.token = :token order by r.gold_set, cast(substr(r.ref, 2) as integer)"
+        }
+      }
+    },
+    "meta": {
+      "description": "Event facts exported from production on 2026-11-20 (read-only snapshot).",
+      "tables": {
+        "events": {"description": "Every event since 2025-06-01: the day it began, how many articles it has, and whether it belongs to a story."},
+        "oped_event": {"description": "The event each corpus op-ed itself sits in."}
+      }
+    },
+    "events_fts": {
+      "description": "The keyword search index the research agent uses: 20M article titles plus event summaries, frozen 2026-09-27. Browse the docs table, or use the query below.",
+      "tables": {
+        "docs": {"description": "One row per article title (kind = title) or event summary (kind = summary)."},
+        "enriched": {"description": "Events that had a summary on 2026-09-27."}
+      },
+      "queries": {
+        "search_titles": {
+          "title": "Search headlines and summaries",
+          "description": "Full-text search, the same index the agent's kw tool uses. Example: \"Lake Ontario\" rename",
+          "sql": "select event_id, day, domain, kind, text from docs where docs match :words order by rank limit 100"
+        }
+      }
+    },
+    "vectors": {
+      "description": "A real vector database (sqlite-vec): 21,205 news events from 1-27 Sep 2026 with 5+ articles. Each event is a list of 1,024 numbers; events about the same thing have similar numbers.",
+      "tables": {
+        "events": {"description": "The readable side: one row per event. id links to event_vectors.", "label_column": "headline"},
+        "event_vectors": {"description": "The vector side: the 1,024-number embedding of each event, stored as a binary blob. Use the queries below to look inside it."}
+      },
+      "queries": {
+        "similar_events": {
+          "title": "Find events similar to a headline",
+          "description": "Type a few words from a headline (e.g. Lake America, Anthropic, Fed rate). It takes the biggest event whose headline contains them, then asks the vector index for its nearest neighbours. similarity 1 = identical, 0 = unrelated.",
+          "sql": "with q as (select id from events where headline like '%' || :words || '%' order by article_count desc limit 1) select ev.event_id, ev.began, ev.article_count, round(1 - v.distance, 3) as similarity, ev.headline from event_vectors v join events ev on ev.id = v.id where v.embedding match (select embedding from event_vectors where id = (select id from q)) and k = 20 order by v.distance"
+        },
+        "what_a_vector_looks_like": {
+          "title": "What a vector looks like",
+          "description": "The first 12 of each event's 1,024 numbers.",
+          "sql": "select ev.headline, vec_length(v.embedding) as dimensions, vec_to_json(vec_slice(v.embedding, 0, 12)) as first_12_numbers from event_vectors v join events ev on ev.id = v.id order by ev.article_count desc limit 25"
+        },
+        "compare_two": {
+          "title": "How similar are two events?",
+          "description": "Words from two headlines; shows the cosine similarity of the biggest matching event for each.",
+          "sql": "with a as (select id, headline from events where headline like '%' || :first || '%' order by article_count desc limit 1), b as (select id, headline from events where headline like '%' || :second || '%' order by article_count desc limit 1) select a.headline as first_event, b.headline as second_event, round(1 - vec_distance_cosine((select embedding from event_vectors where id = a.id), (select embedding from event_vectors where id = b.id)), 3) as similarity from a, b"
+        }
+      }
+    }
+  }
+}
