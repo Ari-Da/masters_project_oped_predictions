@@ -8,3 +8,5 @@ runs/
 __pycache__/
 .DS_Store
 node_modules/
+# working deck + full-text site: speaker notes and full op-eds stay local (public copies: slides/, site/)
+deliverable/
