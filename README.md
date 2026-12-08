@@ -6,7 +6,7 @@ Opinion writers build on recent news but rarely link to it. Given **one citation
 op-ed's date, this project returns a ranked list of news events from the year before, from an archive of 9.9 million
 events, with the event the writer meant at the top.
 
-- **Slides:** [`slides/daka_ariana_masters_project_oped_prediction.pdf`](slides/daka_ariana_masters_project_oped_prediction.pdf)
+- **Slides:** [`slides/daka_ariana_masters_project_oped_event_linking.pdf`](slides/daka_ariana_masters_project_oped_event_linking.pdf)
 - **Interactive results:** https://arianadaka.com/op-ed-event-linking/: every test sentence before and after
   training, and a step-by-step replay of the research agent. The same page is in [`site/`](site/).
 
