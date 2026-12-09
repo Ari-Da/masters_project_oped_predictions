@@ -3,6 +3,6 @@
 # (A local server is needed because the page loads data.json; opening index.html directly will not.)
 cd "$(dirname "$0")" || exit 1
 PORT="${1:-8000}"
-echo "The Insight Gap · http://localhost:$PORT  (Ctrl-C to stop)"
+echo "Op-ed Event Linking · http://localhost:$PORT  (Ctrl-C to stop)"
 ( sleep 1; command -v open >/dev/null && open "http://localhost:$PORT" ) &
 exec python3 -m http.server "$PORT" --bind 127.0.0.1
